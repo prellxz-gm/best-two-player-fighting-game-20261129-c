@@ -128,7 +128,7 @@ function drawHUD(ctx, g) {
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(242, 234, 216, 0.75)';
   ctx.font = '14px Arial, sans-serif';
-  ctx.fillText('P1 WASD + F / G / H      P2 Arrows + , / . / /      M move list', 640, 712);
+  ctx.fillText('P1 WASD + F / G / H      P2 Arrows + , / . / /      M move list', 640, 692);
 }
 
 function drawBanner(ctx, g) {
