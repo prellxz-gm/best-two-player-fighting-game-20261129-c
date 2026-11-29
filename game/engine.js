@@ -12,7 +12,7 @@ function makeFighter(def, x, facing) {
     def, x, y: 0, vy: 0, facing,
     hp: def.hp, meter: 0, wins: 0,
     state: 'idle', frame: 0, move: null, moveKey: null,
-    moveHitDone: false, moveHitsLanded: 0, armorUsed: false, pendingHit: false,
+    moveHitDone: false, moveHitsLanded: 0, armorUsed: false, pendingHit: false, pendingMove: null,
     stunLen: 0, bobPhase: Math.random() * 6
   };
 }
@@ -71,6 +71,7 @@ const Game = {
     a.state = 'idle'; b.state = 'idle';
     a.frame = 0; b.frame = 0;
     a.move = null; b.move = null;
+    a.pendingMove = null; b.pendingMove = null;
     a.armorUsed = false; b.armorUsed = false;
     this.timer = ROUND_TIME;
     this.hitstop = 0;
@@ -170,9 +171,10 @@ const Game = {
           if (m.parry) {
             // Parry stance: the window itself is the active part.
           } else if (m.multi) {
-            if ((f.frame - m.startup) % 6 === 0 && f.moveHitsLanded < m.hits) f.pendingHit = true;
+            if ((f.frame - m.startup) % 6 === 0 && f.moveHitsLanded < m.hits) { f.pendingHit = true; f.pendingMove = m; }
           } else if (!f.moveHitDone) {
             f.pendingHit = true;
+            f.pendingMove = m;
             f.moveHitDone = true;
           }
         }
@@ -257,8 +259,10 @@ const Game = {
       const f = this.fighters[i];
       if (!f.pendingHit) continue;
       f.pendingHit = false;
-      if (this.phase !== 'fight' || !f.move) continue;
-      this.tryHit(f, this.fighters[1 - i], f.move);
+      const m = f.pendingMove;
+      f.pendingMove = null;
+      if (this.phase !== 'fight' || !m) continue;
+      this.tryHit(f, this.fighters[1 - i], m);
     }
   },
 
@@ -274,6 +278,7 @@ const Game = {
     f.moveHitsLanded = 0;
     f.armorUsed = false;
     f.pendingHit = false;
+    f.pendingMove = null;
   },
 
   gapBetween(att, def) {
@@ -313,7 +318,6 @@ const Game = {
       def.state = 'blockstun';
       def.frame = 0;
       def.move = null;
-      def.pendingHit = false;
       def.stunLen = m.blockstun;
       def.x += (def.x >= att.x ? 1 : -1) * 4;
       att.meter = Math.min(100, att.meter + m.meter * 0.5);
@@ -330,7 +334,6 @@ const Game = {
     def.state = 'hitstun';
     def.frame = 0;
     def.move = null;
-    def.pendingHit = false;
     def.stunLen = m.hitstun;
     def.x += (def.x >= att.x ? 1 : -1) * (m.dmg >= 9 ? 10 : 5);
     att.meter = Math.min(100, att.meter + m.meter);
